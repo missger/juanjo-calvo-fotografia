@@ -60,7 +60,7 @@ h1 em,h2 em{font-style:italic;color:var(--accent)}
 .phone-tag{background:rgba(255,255,255,.18);padding:6px 10px;border-radius:99px;backdrop-filter:blur(6px)}
 .hero-print{position:absolute;margin:0;width:min(210px,42%);left:0;bottom:0;transform:rotate(-6deg);z-index:1;
   background:var(--paper);padding:10px 10px 34px;box-shadow:0 24px 50px rgba(0,0,0,.5)}
-.hero-print img{aspect-ratio:3/4;object-fit:cover;width:100%}
+.hero-print img{aspect-ratio:3/4;object-fit:cover;width:100%;height:auto}
 
 /* marquee */
 .marquee{border-block:1px solid var(--line);overflow:hidden;padding:18px 0}
@@ -142,7 +142,7 @@ h1 em,h2 em{font-style:italic;color:var(--accent)}
 /* about */
 .about{display:grid;grid-template-columns:.8fr 1.2fr;gap:clamp(32px,6vw,90px);align-items:center}
 .about-photo{margin:0;justify-self:center;width:min(360px,100%);background:var(--paper);padding:12px 12px 0;transform:rotate(2deg);box-shadow:0 30px 70px rgba(0,0,0,.5)}
-.about-photo img{width:100%;aspect-ratio:3/4.2;object-fit:cover;object-position:center 30%;filter:grayscale(1) contrast(1.05)}
+.about-photo img{width:100%;height:auto;aspect-ratio:3/4.2;object-fit:cover;object-position:center 30%;filter:grayscale(1) contrast(1.05)}
 .about-photo figcaption{font:italic 15px/1 var(--serif);color:var(--paper-ink);padding:14px 4px 16px}
 .about-copy p{color:#d6cfc4;max-width:620px}
 .about-copy h2{margin-bottom:22px}
