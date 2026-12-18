@@ -1,0 +1,213 @@
+(() => {
+  "use strict";
+
+  // WhatsApp público de su bio de Instagram (wa.link/2g355m)
+  const WHATSAPP = "51993452960";
+
+  const CATS = [
+    { id: "todo", label: "Todo" },
+    { id: "editorial", label: "Editorial & Moda" },
+    { id: "comercial", label: "Comercial & Corporativo" },
+    { id: "retrato", label: "Retrato & Marca personal" },
+    { id: "films", label: "Films & Arte" },
+  ];
+  const catLabel = (id) => CATS.find((c) => c.id === id).label;
+
+  // type: foto | reel.  w/h = tamaño de la miniatura para reservar espacio
+  const ITEMS = [
+    { t: "foto", cat: "editorial", src: "santelmo-1", w: 525, h: 700, title: "San Telmo", sub: "Editorial de calle · Buenos Aires" },
+    { t: "reel", cat: "editorial", src: "r4", w: 480, h: 640, title: "San Telmo, detrás de cámara", sub: "Foto + video el mismo día" },
+    { t: "foto", cat: "editorial", src: "rollerslam-1", w: 525, h: 700, title: "Rollerslam", sub: "Editorial de moda · dirección de arte @irkita_" },
+    { t: "foto", cat: "editorial", src: "afterdark", w: 525, h: 700, title: "After dark", sub: "Retrato nocturno con @josefabenitez_" },
+    { t: "reel", cat: "comercial", src: "r0", w: 361, h: 640, title: "Portafolio comercial", sub: "Corporativo, automotriz y gastronomía" },
+    { t: "foto", cat: "editorial", src: "santelmo-2", w: 525, h: 700, title: "San Telmo", sub: "Editorial de calle · Buenos Aires" },
+    { t: "reel", cat: "retrato", src: "r3", w: 361, h: 640, title: "Cuenta tu historia", sub: "Sesiones para personas, profesionales y marcas" },
+    { t: "foto", cat: "editorial", src: "rollerslam-2", w: 525, h: 700, title: "Rollerslam", sub: "Detalle · modelo @chiojf" },
+    { t: "reel", cat: "films", src: "r1", w: 360, h: 640, title: "Atardeceres rojos", sub: "Cortometraje · una fábula de fuego y flamenco" },
+    { t: "foto", cat: "editorial", src: "santelmo-3", w: 525, h: 700, title: "San Telmo", sub: "Editorial de calle · Buenos Aires" },
+    { t: "reel", cat: "editorial", src: "r8", w: 361, h: 640, title: "Rollerslam, backstage", sub: "Noticias de un partido en otro planeta" },
+    { t: "foto", cat: "retrato", src: "agua", w: 700, h: 700, title: "Retrato en movimiento", sub: "Agua, luz y una toma exacta" },
+    { t: "reel", cat: "retrato", src: "r10", w: 361, h: 640, title: "¿Eres fotogénico?", sub: "Ser interesante también se fotografía" },
+    { t: "foto", cat: "editorial", src: "santelmo-4", w: 525, h: 700, title: "San Telmo", sub: "Editorial de calle · Buenos Aires" },
+    { t: "reel", cat: "films", src: "r5", w: 361, h: 640, title: "La flor del tren", sub: "Dedal de oro · arte visual" },
+    { t: "foto", cat: "editorial", src: "rollerslam-3", w: 525, h: 700, title: "Rollerslam", sub: "Editorial de moda deportiva" },
+    { t: "reel", cat: "comercial", src: "r7", w: 361, h: 640, title: "Producción en locación", sub: "Backstage de una sesión" },
+    { t: "foto", cat: "editorial", src: "santelmo-5", w: 525, h: 700, title: "Feria de San Pedro Telmo", sub: "Editorial de calle · Buenos Aires" },
+    { t: "reel", cat: "films", src: "r6", w: 361, h: 640, title: "Zombie walk", sub: "Retrato de calle · “Debí tirar más fotos”" },
+    { t: "foto", cat: "editorial", src: "santelmo-6", w: 525, h: 700, title: "San Telmo", sub: "Editorial de calle · Buenos Aires" },
+    { t: "reel", cat: "retrato", src: "r11", w: 360, h: 640, title: "Este soy yo", sub: "Sesión de autorretrato" },
+    { t: "foto", cat: "editorial", src: "santelmo-7", w: 525, h: 700, title: "San Telmo", sub: "Editorial de calle · Buenos Aires" },
+    { t: "foto", cat: "films", src: "costa", w: 700, h: 297, title: "Costa", sub: "Paisaje" },
+  ];
+
+  const RAIL = ["r8", "r3", "r0", "r10", "r5", "r6", "r4", "r1"];
+
+  const thumb = (it) => (it.t === "foto" ? `img/fotos/${it.src}-sm.jpg` : `img/reels/${it.src}.jpg`);
+  const full = (it) => (it.t === "foto" ? `img/fotos/${it.src}.jpg` : `video/${it.src}.mp4`);
+  const PLAY = '<svg viewBox="0 0 14 16" aria-hidden="true"><path d="M0 0v16l14-8z" fill="currentColor"/></svg>';
+  const canHover = matchMedia("(hover:hover) and (pointer:fine)").matches;
+  const reduced = matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+  // ---------- Portafolio ----------
+  const grid = document.getElementById("grid");
+  const filters = document.getElementById("filters");
+  let current = "todo";
+  let visible = ITEMS;
+
+  CATS.forEach((c) => {
+    const n = c.id === "todo" ? ITEMS.length : ITEMS.filter((i) => i.cat === c.id).length;
+    const b = document.createElement("button");
+    b.className = "filter";
+    b.type = "button";
+    b.setAttribute("role", "tab");
+    b.dataset.cat = c.id;
+    b.setAttribute("aria-selected", String(c.id === current));
+    b.innerHTML = `${c.label}<small>${n}</small>`;
+    b.addEventListener("click", () => setFilter(c.id));
+    filters.appendChild(b);
+  });
+
+  function setFilter(id) {
+    current = id;
+    filters.querySelectorAll(".filter").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.cat === id)));
+    renderGrid();
+  }
+
+  function attachPreview(el, src) {
+    if (!canHover || reduced) return;
+    let v;
+    el.addEventListener("mouseenter", () => {
+      if (!v) {
+        v = document.createElement("video");
+        v.muted = true; v.loop = true; v.playsInline = true; v.preload = "none";
+        v.src = `video/${src}.mp4`;
+        el.appendChild(v);
+      }
+      v.play().then(() => el.classList.add("previewing")).catch(() => {});
+    });
+    el.addEventListener("mouseleave", () => { if (v) { v.pause(); el.classList.remove("previewing"); } });
+  }
+
+  function renderGrid() {
+    visible = current === "todo" ? ITEMS : ITEMS.filter((i) => i.cat === current);
+    grid.innerHTML = "";
+    visible.forEach((it, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "card";
+      b.style.animationDelay = `${Math.min(idx, 12) * 40}ms`;
+      b.setAttribute("aria-label", `${it.t === "reel" ? "Ver reel" : "Ver foto"}: ${it.title}`);
+      b.innerHTML = `
+        <img src="${thumb(it)}" alt="${it.title}, ${it.sub}" width="${it.w}" height="${it.h}" loading="lazy">
+        ${it.t === "reel" ? `<span class="card-badge">${PLAY}Reel</span>` : ""}
+        <span class="card-info"><span class="card-title">${it.title}</span><span class="card-cat">${catLabel(it.cat)}</span></span>`;
+      b.addEventListener("click", () => openLightbox(visible, idx));
+      if (it.t === "reel") attachPreview(b, it.src);
+      grid.appendChild(b);
+    });
+  }
+  renderGrid();
+
+  // ---------- Rail de reels ----------
+  const rail = document.getElementById("rail");
+  const railItems = RAIL.map((s) => ITEMS.find((i) => i.src === s));
+  railItems.forEach((it, idx) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "reel";
+    b.setAttribute("aria-label", `Ver reel: ${it.title}`);
+    b.innerHTML = `<img src="${thumb(it)}" alt="" loading="lazy">
+      <span class="reel-play">${PLAY}</span>
+      <span class="reel-info"><b>${it.title}</b><span>${it.sub}</span></span>`;
+    b.addEventListener("click", () => openLightbox(railItems, idx));
+    attachPreview(b, it.src);
+    rail.appendChild(b);
+  });
+
+  // ---------- Lightbox ----------
+  const lb = document.getElementById("lightbox");
+  const stage = document.getElementById("lbStage");
+  const cap = document.getElementById("lbCaption");
+  let lbList = [], lbIdx = 0;
+
+  function showItem() {
+    const it = lbList[lbIdx];
+    stage.innerHTML = "";
+    if (it.t === "foto") {
+      const img = new Image();
+      img.src = full(it);
+      img.alt = `${it.title}, ${it.sub}`;
+      stage.appendChild(img);
+    } else {
+      const v = document.createElement("video");
+      v.src = full(it);
+      v.poster = thumb(it);
+      v.controls = true; v.autoplay = true; v.playsInline = true;
+      stage.appendChild(v);
+      v.play().catch(() => {});
+    }
+    cap.innerHTML = `<b>${it.title}</b><span>${it.sub} · ${catLabel(it.cat)} · ${lbIdx + 1}/${lbList.length}</span>`;
+  }
+  function openLightbox(list, idx) {
+    lbList = list; lbIdx = idx;
+    showItem();
+    lb.showModal();
+  }
+  function step(d) { lbIdx = (lbIdx + d + lbList.length) % lbList.length; showItem(); }
+  document.getElementById("lbPrev").addEventListener("click", () => step(-1));
+  document.getElementById("lbNext").addEventListener("click", () => step(1));
+  document.getElementById("lbClose").addEventListener("click", () => lb.close());
+  lb.addEventListener("close", () => { stage.innerHTML = ""; });
+  lb.addEventListener("click", (e) => { if (e.target === lb || e.target === stage) lb.close(); });
+  lb.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") step(1);
+    if (e.key === "ArrowLeft") step(-1);
+  });
+  let tx = null;
+  lb.addEventListener("touchstart", (e) => { tx = e.touches[0].clientX; }, { passive: true });
+  lb.addEventListener("touchend", (e) => {
+    if (tx === null) return;
+    const dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+    tx = null;
+  });
+
+  // ---------- Planes → formulario ----------
+  const selPlan = document.getElementById("selPlan");
+  document.querySelectorAll("[data-plan]").forEach((b) => b.addEventListener("click", () => {
+    selPlan.value = b.dataset.plan;
+    document.getElementById("contacto").scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+    setTimeout(() => document.querySelector('#form [name="nombre"]').focus({ preventScroll: true }), 600);
+  }));
+
+  // ---------- Formulario → WhatsApp ----------
+  const form = document.getElementById("form");
+  const err = document.getElementById("formError");
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(form));
+    if (!f.nombre.trim()) { err.textContent = "Escribe tu nombre para continuar."; form.nombre.focus(); return; }
+    err.textContent = "";
+    const lines = [
+      `Hola Juanjo, soy ${f.nombre.trim()}${f.marca.trim() ? ` de ${f.marca.trim()}` : ""}.`,
+      `Me interesa: ${f.plan} (${f.ciudad}).`,
+      f.mensaje.trim() ? `Mi idea: ${f.mensaje.trim()}` : "",
+      "Lo vi en tu web.",
+    ].filter(Boolean);
+    window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(lines.join("\n"))}`, "_blank", "noopener");
+  });
+
+  // ---------- Botón flotante ----------
+  const fab = document.querySelector(".fab");
+  const hero = document.querySelector(".hero");
+  const contact = document.getElementById("contacto");
+  const plans = document.querySelector(".plans");
+  let heroVisible = true, contactVisible = false, plansVisible = false;
+  const upd = () => fab.classList.toggle("show", !heroVisible && !contactVisible && !plansVisible);
+  new IntersectionObserver(([e]) => { plansVisible = e.isIntersecting; upd(); }).observe(plans);
+  new IntersectionObserver(([e]) => { heroVisible = e.isIntersecting; upd(); }).observe(hero);
+  new IntersectionObserver(([e]) => { contactVisible = e.isIntersecting; upd(); }, { threshold: 0.15 }).observe(contact);
+
+  // Pausar el video del hero si el usuario prefiere menos movimiento
+  if (reduced) document.querySelector(".phone-video").pause();
+})();
