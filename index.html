@@ -173,6 +173,10 @@
         <p class="eyebrow eyebrow-light">Contacto</p>
         <h2>Hablemos de tus reels.</h2>
         <p>Cuéntame qué necesitas y te respondo con una propuesta. El formulario abre WhatsApp con tu mensaje listo para enviar.</p>
+        <ul class="wa-list">
+          <li><a href="https://wa.me/56920611278" target="_blank" rel="noopener"><span class="wa-flag">Chile</span><b>+56 9 2061 1278</b></a></li>
+          <li><a href="https://wa.me/51993452960" target="_blank" rel="noopener"><span class="wa-flag">Perú</span><b>+51 993 452 960</b></a></li>
+        </ul>
         <div class="contact-links">
           <a href="https://www.instagram.com/juanjo.fotofilms/" target="_blank" rel="noopener">Instagram ↗</a>
           <a href="https://www.facebook.com/juanjo.calvo/" target="_blank" rel="noopener">Facebook ↗</a>
@@ -191,10 +195,10 @@
             <option>Otro proyecto audiovisual</option>
           </select>
         </label>
-        <label>Ciudad<select name="ciudad"><option>Santiago</option><option>Lima</option><option>Otra</option></select></label>
+        <label>¿Dónde es el proyecto?<select name="pais" id="selPais"><option value="cl">Chile</option><option value="pe">Perú</option><option value="otro">Otro país</option></select></label>
         <label class="full">Cuéntame tu idea<textarea name="mensaje" rows="4" placeholder="Ej.: lanzamos una colección en marzo y queremos 3 reels para la campaña"></textarea></label>
         <p class="form-error" id="formError" role="alert"></p>
-        <button class="btn btn-accent full" type="submit">Enviar por WhatsApp</button>
+        <button class="btn btn-accent full" type="submit" id="btnEnviar">Enviar por WhatsApp Chile · +56 9 2061 1278</button>
       </form>
     </div>
   </section>
@@ -202,6 +206,7 @@
 
 <footer class="footer">
   <p><b>Juanjo Calvo</b> · Foto Films · Santiago de Chile</p>
+  <p class="muted">WhatsApp Chile +56 9 2061 1278 · WhatsApp Perú +51 993 452 960</p>
   <p class="muted">Fotos y videos © Juanjo Calvo. Demo de propuesta de diseño por GerLabs.</p>
 </footer>
 

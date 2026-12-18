@@ -1,8 +1,11 @@
 (() => {
   "use strict";
 
-  // WhatsApp público de su bio de Instagram (wa.link/2g355m)
-  const WHATSAPP = "51993452960";
+  // Números de WhatsApp por país
+  const WHATSAPP = {
+    cl: { num: "56920611278", label: "Chile · +56 9 2061 1278", pais: "Chile" },
+    pe: { num: "51993452960", label: "Perú · +51 993 452 960", pais: "Perú" },
+  };
 
   const CATS = [
     { id: "todo", label: "Todo" },
@@ -182,19 +185,27 @@
 
   // ---------- Formulario → WhatsApp ----------
   const form = document.getElementById("form");
+  const selPais = document.getElementById("selPais");
+  const btnEnviar = document.getElementById("btnEnviar");
+  // Chile por defecto; Perú usa el número peruano
+  const waFor = (p) => (p === "pe" ? WHATSAPP.pe : WHATSAPP.cl);
+  const updBtn = () => { btnEnviar.textContent = `Enviar por WhatsApp ${waFor(selPais.value).label}`; };
+  selPais.addEventListener("change", updBtn);
+  updBtn();
   const err = document.getElementById("formError");
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(form));
     if (!f.nombre.trim()) { err.textContent = "Escribe tu nombre para continuar."; form.nombre.focus(); return; }
     err.textContent = "";
+    const wa = waFor(f.pais);
     const lines = [
       `Hola Juanjo, soy ${f.nombre.trim()}${f.marca.trim() ? ` de ${f.marca.trim()}` : ""}.`,
-      `Me interesa: ${f.plan} (${f.ciudad}).`,
+      `Me interesa: ${f.plan} (proyecto en ${f.pais === "otro" ? "otro país" : wa.pais}).`,
       f.mensaje.trim() ? `Mi idea: ${f.mensaje.trim()}` : "",
       "Lo vi en tu web.",
     ].filter(Boolean);
-    window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(lines.join("\n"))}`, "_blank", "noopener");
+    window.open(`https://wa.me/${wa.num}?text=${encodeURIComponent(lines.join("\n"))}`, "_blank", "noopener");
   });
 
   // ---------- Botón flotante ----------
