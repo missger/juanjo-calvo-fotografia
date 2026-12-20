@@ -76,7 +76,7 @@
     renderGrid();
   }
 
-  function attachPreview(el, src) {
+  function attachPreview(el, src, host = el) {
     if (!canHover || reduced) return;
     let v;
     el.addEventListener("mouseenter", () => {
@@ -84,7 +84,7 @@
         v = document.createElement("video");
         v.muted = true; v.loop = true; v.playsInline = true; v.preload = "none";
         v.src = `video/${src}.mp4`;
-        el.appendChild(v);
+        host.appendChild(v);
       }
       v.play().then(() => el.classList.add("previewing")).catch(() => {});
     });
@@ -94,20 +94,27 @@
   function renderGrid() {
     visible = current === "todo" ? ITEMS : ITEMS.filter((i) => i.cat === current);
     grid.innerHTML = "";
+    const ROT = [-1.6, 1.2, -0.6, 1.8, -1.1, 0.7, 1.4, -1.9];
     visible.forEach((it, idx) => {
+      const wrap = document.createElement("div");
+      wrap.className = "float";
       const b = document.createElement("button");
       b.type = "button";
       b.className = "card";
-      b.style.animationDelay = `${Math.min(idx, 12) * 40}ms`;
+      b.style.setProperty("--rot", `${ROT[idx % ROT.length]}deg`);
       b.setAttribute("aria-label", `${it.t === "reel" ? "Ver reel" : "Ver foto"}: ${it.title}`);
       b.innerHTML = `
-        <img src="${thumb(it)}" alt="${it.title}, ${it.sub}" width="${it.w}" height="${it.h}" loading="lazy">
-        ${it.t === "reel" ? `<span class="card-badge">${PLAY}Reel</span>` : ""}
-        <span class="card-info"><span class="card-title">${it.title}</span><span class="card-cat">${catLabel(it.cat)}</span></span>`;
+        <span class="card-media">
+          <img src="${thumb(it)}" alt="${it.title}, ${it.sub}" width="${it.w}" height="${it.h}" loading="lazy">
+          ${it.t === "reel" ? `<span class="card-badge">${PLAY}Reel</span>` : ""}
+        </span>
+        <span class="card-cap"><span class="card-title">${it.title}</span><span class="card-cat">${catLabel(it.cat)}</span></span>`;
       b.addEventListener("click", () => openLightbox(visible, idx));
-      if (it.t === "reel") attachPreview(b, it.src);
-      grid.appendChild(b);
+      if (it.t === "reel") attachPreview(b, it.src, b.querySelector(".card-media"));
+      wrap.appendChild(b);
+      grid.appendChild(wrap);
     });
+    window.JJMotion && window.JJMotion.refreshGrid();
   }
   renderGrid();
 
@@ -119,11 +126,11 @@
     b.type = "button";
     b.className = "reel";
     b.setAttribute("aria-label", `Ver reel: ${it.title}`);
-    b.innerHTML = `<img src="${thumb(it)}" alt="" loading="lazy">
-      <span class="reel-play">${PLAY}</span>
+    b.innerHTML = `<span class="reel-media"><img src="${thumb(it)}" alt="" width="${it.w}" height="${it.h}" loading="lazy">
+      <span class="reel-play">${PLAY}</span></span>
       <span class="reel-info"><b>${it.title}</b><span>${it.sub}</span></span>`;
     b.addEventListener("click", () => openLightbox(railItems, idx));
-    attachPreview(b, it.src);
+    attachPreview(b, it.src, b.querySelector(".reel-media"));
     rail.appendChild(b);
   });
 
@@ -151,17 +158,58 @@
     }
     cap.innerHTML = `<b>${it.title}</b><span>${it.sub} · ${catLabel(it.cat)} · ${lbIdx + 1}/${lbList.length}</span>`;
   }
+  // Transiciones del visor (Web Animations API; sin animación si se prefiere menos movimiento)
+  const EASE = "cubic-bezier(.2,.7,.2,1)";
+  const anim = (el, frames, ms) => {
+    if (reduced || !el.animate) return Promise.resolve();
+    el.getAnimations().forEach((x) => x.cancel()); // evita acumular animaciones
+    return el.animate(frames, { duration: ms, easing: EASE, fill: "both" }).finished.catch(() => {});
+  };
+  let busy = false;
+
   function openLightbox(list, idx) {
     lbList = list; lbIdx = idx;
     showItem();
     lb.showModal();
+    window.JJMotion && window.JJMotion.stop();
+    anim(lb, [{ opacity: 0 }, { opacity: 1 }], 320);
+    anim(stage, [{ opacity: 0, transform: "translateY(18px) scale(.97)" }, { opacity: 1, transform: "none" }], 520);
+    anim(cap, [{ opacity: 0 }, { opacity: 1 }], 520);
   }
-  function step(d) { lbIdx = (lbIdx + d + lbList.length) % lbList.length; showItem(); }
+  async function closeLightbox() {
+    if (!lb.open || busy) return;
+    busy = true;
+    const v = stage.querySelector("video");
+    if (v) v.pause();
+    await Promise.all([
+      anim(stage, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.97)" }], 260),
+      anim(lb, [{ opacity: 1 }, { opacity: 0 }], 300),
+    ]);
+    lb.close();
+    busy = false;
+  }
+  async function step(d) {
+    if (busy) return;
+    busy = true;
+    const v = stage.querySelector("video");
+    if (v) v.pause();
+    await anim(stage, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${d * -28}px)` }], 200);
+    lbIdx = (lbIdx + d + lbList.length) % lbList.length;
+    showItem();
+    await anim(stage, [{ opacity: 0, transform: `translateX(${d * 28}px)` }, { opacity: 1, transform: "none" }], 320);
+    busy = false;
+  }
   document.getElementById("lbPrev").addEventListener("click", () => step(-1));
   document.getElementById("lbNext").addEventListener("click", () => step(1));
-  document.getElementById("lbClose").addEventListener("click", () => lb.close());
-  lb.addEventListener("close", () => { stage.innerHTML = ""; });
-  lb.addEventListener("click", (e) => { if (e.target === lb || e.target === stage) lb.close(); });
+  document.getElementById("lbClose").addEventListener("click", closeLightbox);
+  lb.addEventListener("cancel", (e) => { e.preventDefault(); closeLightbox(); }); // tecla Esc
+  lb.addEventListener("close", () => {
+    stage.innerHTML = "";
+    lb.getAnimations().forEach((a) => a.cancel());
+    stage.getAnimations().forEach((a) => a.cancel());
+    window.JJMotion && window.JJMotion.start();
+  });
+  lb.addEventListener("click", (e) => { if (e.target === lb || e.target === stage) closeLightbox(); });
   lb.addEventListener("keydown", (e) => {
     if (e.key === "ArrowRight") step(1);
     if (e.key === "ArrowLeft") step(-1);
@@ -179,8 +227,9 @@
   const selPlan = document.getElementById("selPlan");
   document.querySelectorAll("[data-plan]").forEach((b) => b.addEventListener("click", () => {
     selPlan.value = b.dataset.plan;
-    document.getElementById("contacto").scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
-    setTimeout(() => document.querySelector('#form [name="nombre"]').focus({ preventScroll: true }), 600);
+    if (window.JJMotion) window.JJMotion.scrollTo("#contacto");
+    else document.getElementById("contacto").scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+    setTimeout(() => document.querySelector('#form [name="nombre"]').focus({ preventScroll: true }), 1500);
   }));
 
   // ---------- Formulario → WhatsApp ----------
