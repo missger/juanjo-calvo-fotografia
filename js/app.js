@@ -71,9 +71,12 @@
   });
 
   function setFilter(id) {
+    if (id === current) return;
     current = id;
     filters.querySelectorAll(".filter").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.cat === id)));
-    renderGrid();
+    // Con animaciones: motion.js reacomoda las tarjetas con GSAP Flip. Sin animaciones: cambio directo.
+    if (window.JJMotion && window.JJMotion.filterGrid) window.JJMotion.filterGrid(applyFilter);
+    else applyFilter();
   }
 
   function attachPreview(el, src, host = el) {
@@ -91,32 +94,49 @@
     el.addEventListener("mouseleave", () => { if (v) { v.pause(); el.classList.remove("previewing"); } });
   }
 
-  function renderGrid() {
+  // Valores fijos por tarjeta (no aleatorios): rotación (-4° a 4°), profundidad (0,2 a 1),
+  // tamaño en el lienzo y flotación en reposo.
+  const ROT = [-3.2, 2.4, -1.4, 3.6, -2.6, 1.2, 2.9, -3.8, 0.8, -2.1, 3.3, -0.9];
+  const DEPTH = [0.55, 0.9, 0.3, 0.75, 1, 0.4, 0.65, 0.2, 0.85, 0.5, 0.95, 0.35];
+  const SIZE = ["l", "s", "m", "m", "l", "s", "m", "l", "s", "m", "s", "l"];
+  const BOB_DUR = [5.2, 6.4, 4.3, 6.9, 4.8, 5.8, 4.1, 6.1, 5.5, 4.6, 6.6, 5.0];
+
+  const floats = ITEMS.map((it, i) => {
+    const f = document.createElement("div");
+    f.className = "float";
+    f.dataset.cat = it.cat;
+    f.dataset.size = SIZE[i % SIZE.length];
+    f.dataset.depth = DEPTH[i % DEPTH.length];
+    f.style.setProperty("--bob-dur", `${BOB_DUR[i % BOB_DUR.length]}s`);
+    f.style.setProperty("--bob-amp", `${4 + (i % 3)}px`);
+    f.style.setProperty("--bob-delay", `${-((i * 1.37) % 7).toFixed(2)}s`);
+    // Capas: .drop (entrada) > .mouse (parallax del mouse) > .depth (parallax del scroll) > .bob (flotación) > tarjeta
+    f.innerHTML = '<div class="drop"><div class="mouse"><div class="depth"><div class="bob"></div></div></div></div>';
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "card";
+    b.style.setProperty("--rot", `${ROT[i % ROT.length]}deg`);
+    b.setAttribute("aria-label", `${it.t === "reel" ? "Ver reel" : "Ver foto"}: ${it.title}`);
+    b.innerHTML = `
+      <span class="card-media">
+        <img src="${thumb(it)}" alt="${it.title}, ${it.sub}" width="${it.w}" height="${it.h}" loading="lazy">
+        ${it.t === "reel" ? `<span class="card-badge">${PLAY}Reel</span>` : ""}
+      </span>
+      <span class="card-cap"><span class="card-title">${it.title}</span><span class="card-cat">${catLabel(it.cat)}</span></span>`;
+    b.addEventListener("click", () => { const k = visible.indexOf(it); if (k >= 0) openLightbox(visible, k); });
+    if (it.t === "reel") attachPreview(b, it.src, b.querySelector(".card-media"));
+    f.querySelector(".bob").appendChild(b);
+    grid.appendChild(f);
+    return f;
+  });
+
+  // Muestra solo las tarjetas de la categoría elegida (el orden del visor sigue al filtro)
+  function applyFilter() {
     visible = current === "todo" ? ITEMS : ITEMS.filter((i) => i.cat === current);
-    grid.innerHTML = "";
-    const ROT = [-1.6, 1.2, -0.6, 1.8, -1.1, 0.7, 1.4, -1.9];
-    visible.forEach((it, idx) => {
-      const wrap = document.createElement("div");
-      wrap.className = "float";
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "card";
-      b.style.setProperty("--rot", `${ROT[idx % ROT.length]}deg`);
-      b.setAttribute("aria-label", `${it.t === "reel" ? "Ver reel" : "Ver foto"}: ${it.title}`);
-      b.innerHTML = `
-        <span class="card-media">
-          <img src="${thumb(it)}" alt="${it.title}, ${it.sub}" width="${it.w}" height="${it.h}" loading="lazy">
-          ${it.t === "reel" ? `<span class="card-badge">${PLAY}Reel</span>` : ""}
-        </span>
-        <span class="card-cap"><span class="card-title">${it.title}</span><span class="card-cat">${catLabel(it.cat)}</span></span>`;
-      b.addEventListener("click", () => openLightbox(visible, idx));
-      if (it.t === "reel") attachPreview(b, it.src, b.querySelector(".card-media"));
-      wrap.appendChild(b);
-      grid.appendChild(wrap);
-    });
-    window.JJMotion && window.JJMotion.refreshGrid();
+    floats.forEach((f) => { f.style.display = current === "todo" || f.dataset.cat === current ? "" : "none"; });
   }
-  renderGrid();
+  applyFilter();
+  window.JJMotion && window.JJMotion.initGrid && window.JJMotion.initGrid(grid, floats);
 
   // ---------- Rail de reels ----------
   const rail = document.getElementById("rail");
